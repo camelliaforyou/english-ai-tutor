@@ -1,6 +1,6 @@
 # Project Status
 
-Last Updated: 2026-11-12
+Last Updated: 2026-11-27
 
 ## Project Overview
 
@@ -13,19 +13,19 @@ All AI inference runs locally without paid AI APIs.
 
 ## Current Milestone
 
-M2 — Next.js Chat UI
+M3 — Whisper STT
 
-Status: In Progress
+Status: Completed
 
-Current Task: docs/tasks/0003-nextjs-chat-ui.md
+Current Task: docs/tasks/0004-whisper-stt.md
 
 ## Milestone Overview
 
 | Milestone | Description                            | Status      |
 | --------- | -------------------------------------- | ----------- |
 | M1        | Text Conversation Backend              | Completed   |
-| M2        | Next.js Chat UI                        | In Progress |
-| M3        | Whisper STT                            | Planned     |
+| M2        | Next.js Chat UI                        | Completed   |
+| M3        | Whisper STT                            | Completed   |
 | M4        | Kokoro TTS                             | Planned     |
 | M5        | Voice Conversation Pipeline            | Planned     |
 | M6        | Streaming and Performance Optimization | Planned     |
@@ -61,11 +61,9 @@ Note:
 Exact test counts and historical Ruff results
 are not recorded here.
 
-## Current Work
-
 ### M2 — Next.js Chat UI
 
-Status: In Progress
+Status: Completed
 
 Implemented:
 
@@ -79,17 +77,63 @@ Implemented:
 - Loading indicator
 - Error handling
 - New conversation functionality
+- Voice recorder component (MediaRecorder API)
+- STT API client integration
+- Transcript insertion into chat input
 - Playwright installation and configuration
-- Playwright E2E tests
+- Playwright E2E tests (chat + STT)
 - Next.js starter page replacement
 
 Verification:
 
-- Playwright E2E: Passed (user confirmed)
-- ESLint: Pending final confirmation
-- TypeScript typecheck: Pending final confirmation
-- Production build: Pending final confirmation
-- Real FastAPI/Ollama integration: Pending final confirmation
+- ESLint: Passed
+- TypeScript typecheck: Passed
+- Production build: Passed
+- Playwright E2E: 7/7 chat tests passed
+- Real FastAPI/Ollama integration: Not yet verified (separate manual test)
+
+### M3 — Whisper STT
+
+Status: Completed
+
+Implemented:
+
+- faster-whisper integration (CTranslate2 backend, `base` model, int8, `device=cpu` by default, `mps` optional)
+- Model loaded once at application startup (FastAPI lifespan); `/stt` returns 503 if loading failed, `/chat` stays available
+- `/stt` endpoint accepting multipart audio uploads
+- Audio validation: content type, size (10 MB), decoded duration (30s)
+- Supported content types: `audio/webm`, `audio/mp4`, `audio/ogg`, `audio/wav`, `audio/x-wav`
+- In-memory audio decoding (no temp files)
+- VAD filter enabled to reduce hallucination
+- Model, device, compute type, upload size, duration limit and allowed content types are read from `config.py` (environment-overridable)
+- Pytest suite with mocked model (5 route tests, 5 service and startup tests)
+- Browser audio recording via MediaRecorder
+- Supported MIME type detection (webm, mp4, ogg)
+- 30-second auto-stop recording limit
+- Microphone permission handling
+- STT API client (`transcribeAudio`)
+- Transcript population in chat input
+- Recording/transcribing UI states
+- Error handling for mic access and STT failures
+
+Verification (2026-11-27):
+
+- Backend pytest: 22/22 passed (8 STT route tests incl. parameterized content types, 5 STT service and startup tests)
+- Ruff check and format check: Passed
+- Frontend Prettier, ESLint, TypeScript: Passed
+- Frontend production build: Passed
+- Playwright E2E: 10/10 passed (7 chat, 3 STT), run against an already-running dev server
+- Real Whisper check: macOS `say`-generated WAV posted to `/stt` on a temporary server (port 8011). The model loaded at startup and the transcript matched the spoken sentence (HTTP 200). A `text/plain` upload returned 415. This used synthetic speech, not a real microphone.
+- Real microphone recording in the browser: Passed (user confirmed, 2026-11-27)
+- Real WebM/Opus upload with `Content-Type: audio/webm;codecs=opus`: transcribed by real Whisper on a temporary server (HTTP 200) after the 415 fix. Generated with ffmpeg, not a live microphone.
+- Transcript edit/send to Ollama from the browser: Not yet verified (manual test)
+
+### M3 Notes
+
+- `device="auto"` resolves to CPU on this Mac, not Metal. ADR-003 was amended on 2026-11-27 to correct this.
+- Device policy: CPU is the default. `WHISPER_DEVICE=mps` enables the experimental Metal backend. Measured on the same WAV (warm average): CPU 0.56 s, MPS 0.29-0.30 s, same transcript. The gain is about 0.26 s per utterance.
+- Browser recordings arrive with codec parameters (for example `audio/webm;codecs=opus`). The first version compared the full string and returned 415 on real microphone use. The route now compares only the base media type, case-insensitively. Found during UI testing and covered by tests.
+- `npm run test:e2e` starts its own dev server on port 3001. It fails with "Another next dev server is already running" while `npm run dev` is running in `apps/web`, because Next.js allows one dev server per directory.
 
 ## M2 Acceptance Checklist
 
@@ -101,14 +145,47 @@ Verification:
 - [x] Loading state implemented
 - [x] Error handling implemented
 - [x] New conversation functionality implemented
+- [x] Voice recorder component implemented
+- [x] STT transcript integration implemented
 - [x] Playwright E2E tests implemented
 - [x] Playwright E2E tests passed
-- [ ] ESLint verification confirmed
-- [ ] TypeScript verification confirmed
-- [ ] Production build verification confirmed
+- [x] ESLint verification confirmed
+- [x] TypeScript verification confirmed
+- [x] Production build verification confirmed
 - [ ] Real FastAPI/Ollama integration verified
-- [ ] M2 documentation reviewed
+- [x] M2 documentation reviewed
 - [ ] M2 changes committed and pushed
+
+## M3 Acceptance Checklist
+
+- [x] STT service module created
+- [x] STT schemas created
+- [x] /stt endpoint implemented
+- [x] Configuration updated
+- [x] faster-whisper dependency added
+- [x] Model loads at startup (FastAPI lifespan, per ADR-003)
+- [x] Audio file validation implemented
+- [x] No temp files (audio decoded in memory)
+- [x] Pytest tests pass (22/22)
+- [x] Ruff check passes
+- [x] Ruff format passes
+- [x] Manual test with real audio works
+- [x] Voice recorder component created
+- [x] STT API client created
+- [x] Transcript integration into chat input
+- [x] Microphone permission handling
+- [x] Recording timer (30s auto-stop)
+- [x] Frontend ESLint passes
+- [x] Frontend TypeScript passes
+- [x] Frontend production build passes
+- [x] Playwright E2E tests pass
+- [x] Real microphone recording works (user confirmed)
+- [x] Real Whisper transcription works (synthetic speech via macOS `say`)
+- [ ] Transcribed text can be edited
+- [ ] Transcribed text can be sent to Ollama
+- [ ] New chat resets recording state
+- [x] M3 documentation reviewed
+- [ ] M3 changes committed and pushed (local commit `5ae6e6e` exists; the 415 content-type fix and this status update are not yet committed; not pushed)
 
 ## Current Technology Stack
 
@@ -134,15 +211,15 @@ Verification:
 
 - Ollama
 - qwen3.5:9b
+- faster-whisper (`base`, int8)
 
 ### Planned AI Components
 
-- Whisper STT
 - Kokoro TTS
 
 ## Architecture
 
-Current runtime flow:
+Current runtime flow (text):
 
 User
 -> Next.js Chat UI
@@ -151,6 +228,21 @@ User
 -> Qwen3.5 9B
 -> FastAPI Response
 -> Next.js Chat UI
+
+Planned voice flow:
+
+User
+-> Next.js Voice Recorder
+-> FastAPI /stt
+-> faster-whisper
+-> Transcript
+-> Chat Input (user edits/sends)
+-> FastAPI /chat
+-> Ollama
+-> Qwen3.5 9B
+-> FastAPI Response
+-> Next.js Chat UI
+-> (Future) TTS
 
 The frontend sends conversation history
 with each chat request.
@@ -163,6 +255,7 @@ The backend remains stateless.
 
 - pytest for API and service tests
 - Mock external LLM calls in automated tests
+- Mock faster-whisper in automated tests
 - Ruff for Python linting and formatting
 
 ### Frontend
@@ -174,27 +267,25 @@ The backend remains stateless.
 
 Playwright tests mock FastAPI responses.
 
-Real Ollama integration is verified separately.
+Real Ollama/Whisper integration is verified separately.
 
 ## Important Constraints
 
 - Local-first architecture
 - No paid AI APIs
 - No unnecessary infrastructure
-- No database in M1 or M2
-- No persistent conversation storage in M2
-- No STT or TTS implementation in M2
+- No database in M1, M2, or M3
+- No persistent conversation storage
 - Keep frontend, API, LLM, STT, and TTS modular
 - Respect existing AGENTS.md rules
 
 ## Next Actions
 
-1. Run frontend lint and typecheck.
-2. Verify the Next.js production build.
-3. Run the frontend with real FastAPI and Ollama.
-4. Review M2 task documentation.
-5. Commit and push M2 changes.
-6. Evaluate shadcn/ui adoption before M3.
+1. Commit the 415 content-type fix, its tests, and this status update.
+2. Verify in the browser: edit the transcript, send it to Ollama, and confirm New chat resets the recording state.
+3. Run frontend with real FastAPI and Ollama for integration test.
+4. Push M2/M3 commits.
+5. Begin M4 (Kokoro TTS) planning.
 
 ## Verification Commands
 

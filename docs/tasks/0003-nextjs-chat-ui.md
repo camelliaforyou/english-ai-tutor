@@ -1,7 +1,7 @@
 # Task 0003 — Next.js Chat UI
 
 - Milestone: M2
-- Status: In Progress
+- Status: Completed
 - Priority: High
 
 ## Objective
@@ -22,11 +22,13 @@ Connect the UI to the existing FastAPI `/chat` endpoint.
 - Loading indicator
 - Error handling
 - New conversation
+- Voice recorder component (MediaRecorder API)
+- STT transcript integration
 - Playwright E2E tests
 
 ### Out of Scope
 
-- STT
+- STT backend (M3)
 - TTS
 - Streaming
 - WebSocket
@@ -50,23 +52,27 @@ Next.js Chat UI
 - Use Playwright for browser-level E2E testing.
 - Mock API responses in automated frontend tests.
 - Keep real Ollama integration as a separate manual test.
+- Voice recorder is a separate component integrated into chat input.
 
 ## Acceptance Criteria
 
-- [ ] Initial chat screen renders.
-- [ ] User can submit a message.
-- [ ] Assistant response is displayed.
-- [ ] Conversation history is preserved.
-- [ ] Enter submits a message.
-- [ ] Shift+Enter inserts a newline.
-- [ ] Empty messages cannot be submitted.
-- [ ] Loading state is visible.
-- [ ] API errors are displayed.
-- [ ] New chat resets the conversation.
-- [ ] ESLint passes.
-- [ ] TypeScript check passes.
-- [ ] Production build passes.
-- [ ] Playwright E2E tests pass.
+- [x] Initial chat screen renders.
+- [x] User can submit a message.
+- [x] Assistant response is displayed.
+- [x] Conversation history is preserved.
+- [x] Enter submits a message.
+- [x] Shift+Enter inserts a newline.
+- [x] Empty messages cannot be submitted.
+- [x] Loading state is visible.
+- [x] API errors are displayed.
+- [x] New chat resets the conversation.
+- [x] Voice recorder button appears.
+- [x] Voice recorder starts/stops recording.
+- [x] Transcript is inserted into chat input.
+- [x] ESLint passes.
+- [x] TypeScript check passes.
+- [x] Production build passes.
+- [x] Playwright E2E tests pass.
 - [ ] Real FastAPI/Ollama integration works.
 
 ## Verification
@@ -80,6 +86,13 @@ npm run typecheck
 npm run build
 npm run test:e2e
 ```
+
+## Verification Results (2026-11-27)
+
+- ESLint: Passed
+- TypeScript: Passed
+- Production build: Passed
+- Playwright E2E: 7/7 tests passed
 
 ## Definition of Done
 

@@ -12,6 +12,7 @@ export function ChatWindow() {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState(0);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -76,7 +77,6 @@ export function ChatWindow() {
           ? caughtError.message
           : 'An unexpected error occurred.';
 
-      // 실패한 사용자 메시지는 히스토리에서 제거한다.
       messagesRef.current = nextMessages.slice(0, -1);
       setMessages(messagesRef.current);
       setError(message);
@@ -98,6 +98,7 @@ export function ChatWindow() {
     setMessages([]);
     setIsLoading(false);
     setError(null);
+    setSessionId((previous) => previous + 1);
   }
 
   return (
@@ -166,6 +167,7 @@ export function ChatWindow() {
         )}
 
         <ChatInput
+          key={sessionId}
           onSend={handleSend}
           disabled={isLoading || messages.length >= 30}
         />
